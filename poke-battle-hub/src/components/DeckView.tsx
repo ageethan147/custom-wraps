@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useApp } from "@/contexts/AppContext";
 import { LiveCardScanner } from "@/components/LiveCardScanner";
 
+import { TCG_RULES } from "@/types";
+
 export function DeckView() {
   const { trainer, cards, deck, updateDeck, translate } = useApp();
   const [selectedIds, setSelectedIds] = useState<string[]>(deck?.cardIds ?? []);
@@ -23,7 +25,7 @@ export function DeckView() {
     updateDeck(selectedIds);
   };
 
-  const isValid = selectedIds.length >= 3;
+  const isValid = selectedIds.length >= TCG_RULES.MIN_SCANNED_CARDS;
 
   return (
     <div className="mx-auto max-w-6xl p-6">

@@ -10,7 +10,12 @@ import {
   type ReactNode,
 } from "react";
 import { io, type Socket } from "socket.io-client";
-import type { BattleCard, BattleState, CardLanguage } from "@/types";
+import type {
+  BattleActionPayload,
+  BattleCard,
+  BattleState,
+  CardLanguage,
+} from "@/types";
 
 interface SocketContextValue {
   socket: Socket | null;
@@ -27,10 +32,7 @@ interface SocketContextValue {
     deck: BattleCard[],
   ) => void;
   leaveQueue: (trainerId: string, language: CardLanguage) => void;
-  sendBattleAction: (
-    action: "attack" | "end-turn",
-    attackIndex?: number,
-  ) => void;
+  sendBattleAction: (payload: BattleActionPayload) => void;
   resetBattle: () => void;
 }
 
@@ -113,13 +115,12 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   );
 
   const sendBattleAction = useCallback(
-    (action: "attack" | "end-turn", attackIndex?: number) => {
+    (payload: BattleActionPayload) => {
       if (!roomId || !yourPlayerId) return;
       socket?.emit("battle-action", {
         roomId,
         playerId: yourPlayerId,
-        action,
-        attackIndex,
+        ...payload,
       });
     },
     [socket, roomId, yourPlayerId],

@@ -80,6 +80,14 @@ type TranslationKeys = {
   yourLive: string;
   showCardToOpponent: string;
   waitingOpponentMove: string;
+  turn: string;
+  deck: string;
+  attachEnergy: string;
+  playToBench: string;
+  selectBenchPokemon: string;
+  tapBenchToPromote: string;
+  chooseEnergyTarget: string;
+  energyAttached: string;
 };
 
 const zhTW: TranslationKeys = {
@@ -110,9 +118,9 @@ const zhTW: TranslationKeys = {
   noCardsDesc: "打開鏡頭，對準你嘅第一張真實卡牌開始掃描！",
   deleteCard: "刪除",
   deckBuilder: "牌組編輯",
-  deckBuilderDesc: "用鏡頭掃描卡牌，揀至少 3 張組成對戰牌組",
+  deckBuilderDesc: "用鏡頭掃描卡牌，揀至少 6 張寶可夢組成牌組（對戰時自動加入能量卡）",
   cardsInDeck: "牌組卡牌",
-  minDeckSize: "最少需要 3 張卡牌",
+  minDeckSize: "官方規則：最少需要 6 張寶可夢卡（對戰牌組 40 張含能量卡）",
   saveDeck: "儲存牌組",
   findOpponent: "尋找對手",
   findOpponentDesc: "配對相同語言卡牌嘅全球訓練員",
@@ -160,6 +168,14 @@ const zhTW: TranslationKeys = {
   yourLive: "你嘅實況",
   showCardToOpponent: "將你嘅卡牌對準鏡頭，對手會即時見到",
   waitingOpponentMove: "等待對手出招…",
+  turn: "回合",
+  deck: "牌庫",
+  attachEnergy: "附加能量",
+  playToBench: "放上備戰區",
+  selectBenchPokemon: "請選擇備戰區寶可夢上場！",
+  tapBenchToPromote: "點擊備戰區寶可夢派上场",
+  chooseEnergyTarget: "選擇附加能量嘅目標",
+  energyAttached: "已附加能量",
 };
 
 const zhCN: TranslationKeys = {
@@ -190,9 +206,9 @@ const zhCN: TranslationKeys = {
   noCardsDesc: "打开镜头，对准第一张真实卡牌开始扫描！",
   deleteCard: "删除",
   deckBuilder: "牌组编辑",
-  deckBuilderDesc: "用镜头扫描卡牌，选择至少 3 张组成对战牌组",
+  deckBuilderDesc: "用镜头扫描卡牌，选择至少 6 张宝可梦（对战时自动加入能量卡）",
   cardsInDeck: "牌组卡牌",
-  minDeckSize: "最少需要 3 张卡牌",
+  minDeckSize: "官方规则：最少需要 6 张宝可梦卡（对战牌组 40 张含能量卡）",
   saveDeck: "保存牌组",
   findOpponent: "寻找对手",
   findOpponentDesc: "配对相同语言卡牌的全球训练师",
@@ -271,9 +287,9 @@ const ja: TranslationKeys = {
   noCardsDesc: "カメラを開いて最初のカードをスキャンしましょう！",
   deleteCard: "削除",
   deckBuilder: "デッキ編集",
-  deckBuilderDesc: "カメラでカードをスキャンし、最低3枚でデッキを構築",
+  deckBuilderDesc: "カメラでスキャン、最低6枚のポケモン（エネルギーは自動追加）",
   cardsInDeck: "デッキ枚数",
-  minDeckSize: "最低3枚必要です",
+  minDeckSize: "公式ルール：ポケモン6枚以上（40枚デッキにエネルギー自動追加）",
   saveDeck: "デッキを保存",
   findOpponent: "対戦相手を探す",
   findOpponentDesc: "同じ言語カードのトレーナーとマッチング",
@@ -321,6 +337,14 @@ const ja: TranslationKeys = {
   yourLive: "あなたのライブ",
   showCardToOpponent: "カードをカメラに向けると相手にリアルタイムで見えます",
   waitingOpponentMove: "相手の手番を待っています…",
+  turn: "ターン",
+  deck: "山札",
+  attachEnergy: "エネルギー付け",
+  playToBench: "ベンチに出す",
+  selectBenchPokemon: "ベンチからポケモンを出してください！",
+  tapBenchToPromote: "ベンチのポケモンをタップして出す",
+  chooseEnergyTarget: "エネルギーを付けるポケモンを選択",
+  energyAttached: "エネルギー付け済み",
 };
 
 const en: TranslationKeys = {
@@ -351,9 +375,9 @@ const en: TranslationKeys = {
   noCardsDesc: "Open camera and scan your first real card!",
   deleteCard: "Delete",
   deckBuilder: "Deck Builder",
-  deckBuilderDesc: "Scan cards with camera, select at least 3 for your deck",
+  deckBuilderDesc: "Scan at least 6 Pokémon with camera (energy cards added automatically)",
   cardsInDeck: "Cards in Deck",
-  minDeckSize: "Minimum 3 cards required",
+  minDeckSize: "Official rules: min 6 Pokémon cards (40-card deck with energy)",
   saveDeck: "Save Deck",
   findOpponent: "Find Opponent",
   findOpponentDesc: "Match with global trainers using the same language cards",
@@ -401,6 +425,14 @@ const en: TranslationKeys = {
   yourLive: "Your Live",
   showCardToOpponent: "Point your card at the camera — opponent sees it live",
   waitingOpponentMove: "Waiting for opponent's move…",
+  turn: "Turn",
+  deck: "Deck",
+  attachEnergy: "Attach Energy",
+  playToBench: "Play to Bench",
+  selectBenchPokemon: "Choose a Benched Pokémon!",
+  tapBenchToPromote: "Tap a Benched Pokémon to send out",
+  chooseEnergyTarget: "Choose where to attach Energy",
+  energyAttached: "Energy attached this turn",
 };
 
 const ko: TranslationKeys = {
@@ -431,9 +463,9 @@ const ko: TranslationKeys = {
   noCardsDesc: "카메라를 열고 첫 번째 카드를 스캔하세요!",
   deleteCard: "삭제",
   deckBuilder: "덱 편집",
-  deckBuilderDesc: "카메라로 카드를 스캔하고 최소 3장으로 덱 구성",
+  deckBuilderDesc: "카메라로 최소 6장 포켓몬 스캔 (에너지 카드 자동 추가)",
   cardsInDeck: "덱 카드 수",
-  minDeckSize: "최소 3장 필요",
+  minDeckSize: "공식 규칙: 포켓몬 6장 이상 (40장 덱에 에너지 자동 추가)",
   saveDeck: "덱 저장",
   findOpponent: "상대 찾기",
   findOpponentDesc: "같은 언어 카드의 글로벌 트레이너와 매칭",
@@ -481,6 +513,14 @@ const ko: TranslationKeys = {
   yourLive: "내 라이브",
   showCardToOpponent: "카드를 카메라에 비추면 상대가 실시간으로 봅니다",
   waitingOpponentMove: "상대의 행동을 기다리는 중…",
+  turn: "턴",
+  deck: "덱",
+  attachEnergy: "에너지 부착",
+  playToBench: "벤치에 내려놓기",
+  selectBenchPokemon: "벤치 포켓몬을 선택하세요!",
+  tapBenchToPromote: "벤치 포켓몬을 탭하여보내기",
+  chooseEnergyTarget: "에너지를 부착할 포켓몬 선택",
+  energyAttached: "에너지 부착 완료",
 };
 
 export const translations: Record<UILocale, TranslationKeys> = {

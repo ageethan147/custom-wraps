@@ -7,15 +7,15 @@ import {
   activeBattles,
   buildBattleDeck,
   createBattlePlayer,
-  endTurn,
-  executeAttack,
   getOnlineCount,
   getQueue,
   initBattleState,
+  processBattleAction,
   socketToRoom,
   socketToTrainer,
 } from "./src/lib/battle";
-import type { BattleCard, CardLanguage, QueuedPlayer } from "./src/types";
+import type { BattleActionPayload, BattleCard, CardLanguage, QueuedPlayer } from "./src/types";
+import { TCG_RULES } from "./src/types";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOSTNAME ?? "localhost";
@@ -46,8 +46,11 @@ app.prepare().then(() => {
     }) => {
       const { trainerId, trainerName, language, deck } = data;
 
-      if (!deck || deck.length < 3) {
-        socket.emit("queue-error", { message: "Deck must have at least 3 cards" });
+      const pokemonCount = deck.filter((c) => c.cardType === "pokemon").length;
+      if (!deck || pokemonCount < TCG_RULES.MIN_SCANNED_CARDS) {
+        socket.emit("queue-error", {
+          message: `Need at least ${TCG_RULES.MIN_SCANNED_CARDS} Pokémon cards`,
+        });
         return;
       }
 
@@ -115,20 +118,12 @@ app.prepare().then(() => {
     socket.on("battle-action", (data: {
       roomId: string;
       playerId: string;
-      action: "attack" | "end-turn";
-      attackIndex?: number;
-    }) => {
-      const { roomId, playerId, action, attackIndex } = data;
+    } & BattleActionPayload) => {
+      const { roomId, playerId, ...payload } = data;
       const state = activeBattles.get(roomId);
       if (!state) return;
 
-      let newState = state;
-      if (action === "attack" && attackIndex !== undefined) {
-        newState = executeAttack(state, playerId, attackIndex);
-      } else if (action === "end-turn") {
-        newState = endTurn(state, playerId);
-      }
-
+      const newState = processBattleAction(state, playerId, payload);
       activeBattles.set(roomId, newState);
       io.to(roomId).emit("battle-update", newState);
     });

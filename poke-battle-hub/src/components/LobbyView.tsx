@@ -3,7 +3,7 @@
 import { useApp } from "@/contexts/AppContext";
 import { useSocket } from "@/contexts/SocketContext";
 import { buildBattleDeck } from "@/lib/battle";
-import { CARD_LANGUAGES } from "@/types";
+import { CARD_LANGUAGES, TCG_RULES } from "@/types";
 
 export function LobbyView() {
   const { trainer, cards, deck, translate } = useApp();
@@ -19,7 +19,7 @@ export function LobbyView() {
   const deckCards = deck
     ? cards.filter((c) => deck.cardIds.includes(c.id))
     : [];
-  const canBattle = deckCards.length >= 3;
+  const canBattle = deckCards.length >= TCG_RULES.MIN_SCANNED_CARDS;
 
   const handleFindOpponent = () => {
     if (!trainer || !canBattle) return;

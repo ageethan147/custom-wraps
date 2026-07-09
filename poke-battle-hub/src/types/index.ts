@@ -16,6 +16,19 @@ export const CARD_LANGUAGES: CardLanguageInfo[] = [
 ];
 
 export type CardType = "pokemon" | "trainer" | "energy";
+export type PokemonStage = "basic" | "stage1" | "stage2";
+export type EnergyType =
+  | "Fire"
+  | "Water"
+  | "Grass"
+  | "Lightning"
+  | "Psychic"
+  | "Fighting"
+  | "Darkness"
+  | "Metal"
+  | "Fairy"
+  | "Dragon"
+  | "Colorless";
 
 export interface Attack {
   name: string;
@@ -52,11 +65,8 @@ export interface Deck {
   cardIds: string[];
 }
 
-export type BattlePhase =
-  | "waiting"
-  | "coin-flip"
-  | "active"
-  | "ended";
+export type BattlePhase = "setup" | "active" | "ended";
+export type TurnPhase = "main" | "ended";
 
 export interface BattleCard {
   instanceId: string;
@@ -66,7 +76,13 @@ export interface BattleCard {
   maxHp: number;
   imageData: string;
   attacks: Attack[];
-  energyAttached: number;
+  energyAttached: string[];
+  energyType: string;
+  cardType: CardType;
+  stage: PokemonStage;
+  retreatCost: number;
+  weakness?: string;
+  resistance?: string;
 }
 
 export interface BattlePlayer {
@@ -75,19 +91,28 @@ export interface BattlePlayer {
   language: CardLanguage;
   deck: BattleCard[];
   hand: BattleCard[];
+  discard: BattleCard[];
   activePokemon: BattleCard | null;
   bench: BattleCard[];
-  prizeCards: number;
-  isReady: boolean;
+  prizeCards: BattleCard[];
+  hasAttachedEnergy: boolean;
+  hasAttacked: boolean;
+  hasRetreated: boolean;
 }
 
 export interface BattleState {
   roomId: string;
   phase: BattlePhase;
+  turnPhase: TurnPhase;
   currentTurn: string | null;
+  firstPlayerId: string | null;
+  isFirstTurn: boolean;
+  turnNumber: number;
+  pendingPromote: string | null;
   players: Record<string, BattlePlayer>;
   log: BattleLogEntry[];
   winner: string | null;
+  winReason: string | null;
   startedAt: number;
 }
 
@@ -107,4 +132,32 @@ export interface QueuedPlayer {
   joinedAt: number;
 }
 
+export type BattleActionType =
+  | "attach-energy"
+  | "play-bench"
+  | "attack"
+  | "retreat"
+  | "promote-bench"
+  | "end-turn";
+
+export interface BattleActionPayload {
+  action: BattleActionType;
+  handIndex?: number;
+  target?: "active" | "bench";
+  benchIndex?: number;
+  attackIndex?: number;
+}
+
 export type AppView = "home" | "collection" | "deck" | "lobby" | "battle";
+
+// Official Pokémon TCG constants (simplified digital adaptation)
+export const TCG_RULES = {
+  PRIZE_COUNT: 6,
+  OPENING_HAND: 7,
+  MAX_BENCH: 5,
+  BENCH_ON_SETUP: 3,
+  WEAKNESS_BONUS: 20,
+  RESISTANCE_REDUCTION: 20,
+  MIN_SCANNED_CARDS: 6,
+  DECK_SIZE: 40,
+} as const;
