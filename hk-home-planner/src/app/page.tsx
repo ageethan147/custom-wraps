@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { getEstateStats } from "@/data/estates";
 
 export default function HomePage() {
+  const stats = getEstateStats();
   const features = [
     {
       icon: "🎲",
@@ -28,11 +30,11 @@ export default function HomePage() {
     },
   ];
 
-  const stats = [
-    { value: "28+", label: "屋苑" },
+  const highlights = [
+    { value: `${stats.total}+`, label: "屋苑" },
+    { value: `${stats.unitTypes}+`, label: "單位類型" },
     { value: "10", label: "設計風格" },
     { value: "4", label: "房屋類型" },
-    { value: "3", label: "全港區域" },
   ];
 
   return (
@@ -87,7 +89,7 @@ export default function HomePage() {
 
         <section className="border-y border-stone-200 bg-white py-8">
           <div className="mx-auto grid max-w-5xl grid-cols-2 gap-6 px-4 sm:grid-cols-4">
-            {stats.map((stat) => (
+            {highlights.map((stat) => (
               <div key={stat.label} className="text-center">
                 <div className="text-3xl font-bold text-blue-600">
                   {stat.value}

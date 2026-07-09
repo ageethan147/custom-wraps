@@ -58,6 +58,21 @@ function openingsFor(rooms: Room[]): WallOpening[] {
   return result;
 }
 
+export function createStudioUnit(
+  id: string,
+  name: string,
+  saleableArea: number,
+  grossArea: number
+): UnitType {
+  const scale = Math.max(0.65, saleableArea / 280);
+  const rooms: Room[] = [
+    room("living", "開放式", "Studio", 0, 0, 3600 * scale, 3200 * scale, "living"),
+    room("kitchen", "開放式廚房", "Open Kitchen", 3600 * scale, 0, 1200 * scale, 1400 * scale, "kitchen"),
+    room("bathroom", "浴室", "Bathroom", 3600 * scale, 1400 * scale, 1200 * scale, 1200 * scale, "bathroom"),
+  ];
+  return { id, name, bedrooms: 0, saleableArea, grossArea, rooms, openings: openingsFor(rooms) };
+}
+
 export function create1BedUnit(
   id: string,
   name: string,
@@ -108,6 +123,26 @@ export function create3BedUnit(
     room("bathroom", "浴室", "Bathroom", 6000, 2400, 2000, 1600, "bathroom"),
   ];
   return { id, name, bedrooms: 3, saleableArea, grossArea, rooms, openings: openingsFor(rooms) };
+}
+
+export function create4BedUnit(
+  id: string,
+  name: string,
+  saleableArea: number,
+  grossArea: number
+): UnitType {
+  const scale = Math.max(1, saleableArea / 1100);
+  const rooms: Room[] = [
+    room("living", "客廳", "Living Room", 0, 0, 4200 * scale, 4400 * scale, "living"),
+    room("dining", "飯廳", "Dining", 4200 * scale, 0, 2800 * scale, 2600 * scale, "dining"),
+    room("master", "主人房", "Master Bedroom", 0, 4400 * scale, 3400 * scale, 3600 * scale, "master"),
+    room("bedroom2", "睡房2", "Bedroom 2", 3400 * scale, 4400 * scale, 3000 * scale, 3000 * scale, "bedroom"),
+    room("bedroom3", "睡房3", "Bedroom 3", 6400 * scale, 4400 * scale, 2600 * scale, 2800 * scale, "bedroom"),
+    room("bedroom4", "睡房4", "Bedroom 4", 6400 * scale, 7200 * scale, 2400 * scale, 2600 * scale, "bedroom"),
+    room("kitchen", "廚房", "Kitchen", 7000 * scale, 0, 2200 * scale, 2600 * scale, "kitchen"),
+    room("bathroom", "浴室", "Bathroom", 7000 * scale, 2600 * scale, 2200 * scale, 1800 * scale, "bathroom"),
+  ];
+  return { id, name, bedrooms: 4, saleableArea, grossArea, rooms, openings: openingsFor(rooms) };
 }
 
 export function createVillageHouseUnit(

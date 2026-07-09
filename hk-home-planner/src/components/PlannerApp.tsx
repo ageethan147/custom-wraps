@@ -9,7 +9,7 @@ import FurniturePanel from "@/components/FurniturePanel";
 import DesignGuide from "@/components/DesignGuide";
 import StyleSelector from "@/components/StyleSelector";
 import ExportPanel from "@/components/ExportPanel";
-import { getEstateById, getUnitType } from "@/data/estates";
+import { getEstateById, getUnitType, getEstateStats } from "@/data/estates";
 import { furnitureCatalog, getFurnitureById } from "@/data/furniture";
 import { getStyleById } from "@/data/styles";
 import { PlacedFurniture, StyleId } from "@/types";
@@ -47,6 +47,7 @@ export default function PlannerApp() {
   const [styleId, setStyleId] = useState<StyleId>("modern");
   const [guideStep, setGuideStep] = useState(1);
   const svgRef = useRef<SVGSVGElement>(null);
+  const estateStats = getEstateStats();
 
   const estate = estateId ? getEstateById(estateId) : null;
   const unitType =
@@ -309,8 +310,8 @@ export default function PlannerApp() {
                     開始規劃你嘅理想家居
                   </h3>
                   <p className="mt-2 text-sm text-center max-w-md">
-                    全港 28+ 屋苑 · 私人屋苑、公屋、居屋、村屋 ·
-                    10 種設計風格 · 3D 預覽 · 一鍵匯出分享
+                    全港 {estateStats.total}+ 屋苑 · 私人/公屋/居屋/村屋 ·
+                    開放式至4房 · 180呎至2200呎 · 10 種設計風格
                   </p>
                   <button
                     onClick={() => setActiveTab("estate")}

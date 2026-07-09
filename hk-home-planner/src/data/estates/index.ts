@@ -1,13 +1,8 @@
 import { Estate, HousingType, Region } from "@/types";
-import { hkIslandEstates } from "./hk-island";
-import { kowloonEstates } from "./kowloon";
-import { newTerritoriesEstates } from "./new-territories";
+import { estateCatalog } from "@/data/estateCatalog";
+import { buildAllEstates } from "@/data/estateFactory";
 
-export const estates: Estate[] = [
-  ...hkIslandEstates,
-  ...kowloonEstates,
-  ...newTerritoriesEstates,
-];
+export const estates: Estate[] = buildAllEstates(estateCatalog);
 
 export function getEstateById(id: string): Estate | undefined {
   return estates.find((e) => e.id === id);
@@ -26,16 +21,33 @@ export function getEstatesByHousingType(type: HousingType): Estate[] {
   return estates.filter((e) => e.housingType === type);
 }
 
-export function filterEstates(region?: Region, housingType?: HousingType): Estate[] {
+export function filterEstates(
+  region?: Region,
+  housingType?: HousingType,
+  searchQuery?: string
+): Estate[] {
+  const q = searchQuery?.trim().toLowerCase();
   return estates.filter((e) => {
     if (region && e.region !== region) return false;
     if (housingType && e.housingType !== housingType) return false;
+    if (q) {
+      const haystack = [
+        e.name,
+        e.nameEn,
+        e.district,
+        e.districtEn,
+        e.developer,
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
     return true;
   });
 }
 
 export function getDistricts(): string[] {
-  return [...new Set(estates.map((e) => e.district))];
+  return [...new Set(estates.map((e) => e.district))].sort();
 }
 
 export function getEstatesByDistrict(district: string): Estate[] {
@@ -43,8 +55,10 @@ export function getEstatesByDistrict(district: string): Estate[] {
 }
 
 export function getEstateStats() {
+  const unitCount = estates.reduce((sum, e) => sum + e.unitTypes.length, 0);
   return {
     total: estates.length,
+    unitTypes: unitCount,
     byRegion: {
       "hk-island": getEstatesByRegion("hk-island").length,
       kowloon: getEstatesByRegion("kowloon").length,
