@@ -28,10 +28,12 @@ export function PokeBattleApp() {
     return <OnboardingScreen />;
   }
 
+  const inBattle = currentView === "battle" && battleState;
+
   return (
     <div className="flex min-h-screen flex-col pokeball-bg">
-      <Navigation />
-      <main className="flex-1 overflow-auto">
+      {!inBattle && <Navigation />}
+      <main className={`flex-1 overflow-auto ${inBattle ? "" : ""}`}>
         {currentView === "home" && <HomeView />}
         {currentView === "collection" && <CollectionView />}
         {currentView === "deck" && <DeckView />}

@@ -133,6 +133,19 @@ app.prepare().then(() => {
       io.to(roomId).emit("battle-update", newState);
     });
 
+    // WebRTC signaling for live camera battle
+    socket.on("webrtc-offer", (data: { roomId: string; from: string; sdp: unknown }) => {
+      socket.to(data.roomId).emit("webrtc-offer", data);
+    });
+
+    socket.on("webrtc-answer", (data: { roomId: string; from: string; sdp: unknown }) => {
+      socket.to(data.roomId).emit("webrtc-answer", data);
+    });
+
+    socket.on("webrtc-ice", (data: { roomId: string; from: string; candidate: unknown }) => {
+      socket.to(data.roomId).emit("webrtc-ice", data);
+    });
+
     socket.on("disconnect", () => {
       const roomId = socketToRoom.get(socket.id);
       const trainerId = socketToTrainer.get(socket.id);

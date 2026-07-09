@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { useApp } from "@/contexts/AppContext";
+import { LiveCardScanner } from "@/components/LiveCardScanner";
 
 export function DeckView() {
   const { trainer, cards, deck, updateDeck, translate } = useApp();
   const [selectedIds, setSelectedIds] = useState<string[]>(deck?.cardIds ?? []);
+  const [showScanner, setShowScanner] = useState(false);
 
   const langCards = cards.filter(
     (c) => c.language === trainer?.language && c.type === "pokemon",
@@ -32,13 +34,31 @@ export function DeckView() {
           </h1>
           <p className="text-sm text-slate-400">{translate("deckBuilderDesc")}</p>
         </div>
-        <div className="text-right">
-          <div className="text-2xl font-bold text-yellow-400">
-            {selectedIds.length}
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <div className="text-2xl font-bold text-yellow-400">
+              {selectedIds.length}
+            </div>
+            <div className="text-xs text-slate-500">
+              {translate("cardsInDeck")}
+            </div>
           </div>
-          <div className="text-xs text-slate-500">{translate("cardsInDeck")}</div>
+          <button
+            onClick={() => setShowScanner(true)}
+            className="rounded-xl bg-gradient-to-r from-red-500 to-red-600 px-4 py-2.5 font-semibold text-white"
+          >
+            📷 {translate("scanCard")}
+          </button>
         </div>
       </div>
+
+      {showScanner && (
+        <LiveCardScanner
+          mode="deck"
+          onClose={() => setShowScanner(false)}
+          onScanned={() => setShowScanner(false)}
+        />
+      )}
 
       {!isValid && (
         <div className="mb-4 rounded-xl border border-yellow-400/30 bg-yellow-400/10 px-4 py-3 text-sm text-yellow-300">
@@ -48,7 +68,13 @@ export function DeckView() {
 
       {langCards.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-white/20 py-16 text-center">
-          <p className="text-slate-400">{translate("noCardsDesc")}</p>
+          <p className="mb-4 text-slate-400">{translate("noCardsDesc")}</p>
+          <button
+            onClick={() => setShowScanner(true)}
+            className="rounded-xl bg-red-500/20 px-6 py-3 text-red-300"
+          >
+            📷 {translate("scanCard")}
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -64,21 +90,17 @@ export function DeckView() {
                     : "border-white/10 bg-slate-800/50 hover:border-white/20"
                 }`}
               >
-                {card.imageData ? (
-                  <img
-                    src={card.imageData}
-                    alt={card.name}
-                    className="aspect-[3/4] w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex aspect-[3/4] items-center justify-center bg-slate-700 text-4xl">
-                    🃏
-                  </div>
-                )}
+                <img
+                  src={card.imageData}
+                  alt={card.name}
+                  className="aspect-[3/4] w-full object-cover"
+                />
                 <div className="p-2">
                   <div className="text-sm font-medium">{card.name}</div>
                   <div className="text-xs text-slate-500">
-                    {inDeck ? translate("removeFromDeck") : translate("addToDeck")}
+                    {inDeck
+                      ? translate("removeFromDeck")
+                      : translate("addToDeck")}
                   </div>
                 </div>
               </button>

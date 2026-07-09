@@ -6,7 +6,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -38,7 +37,7 @@ interface SocketContextValue {
 const SocketContext = createContext<SocketContextValue | null>(null);
 
 export function SocketProvider({ children }: { children: ReactNode }) {
-  const socketRef = useRef<Socket | null>(null);
+  const [socket, setSocket] = useState<Socket | null>(null);
   const [connected, setConnected] = useState(false);
   const [searching, setSearching] = useState(false);
   const [battleState, setBattleState] = useState<BattleState | null>(null);
@@ -47,28 +46,28 @@ export function SocketProvider({ children }: { children: ReactNode }) {
   const [onlineCount, setOnlineCount] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    const socket = io({
+    const s = io({
       path: "/api/socket",
       autoConnect: true,
     });
-    socketRef.current = socket;
+    setSocket(s);
 
-    socket.on("connect", () => setConnected(true));
-    socket.on("disconnect", () => setConnected(false));
+    s.on("connect", () => setConnected(true));
+    s.on("disconnect", () => setConnected(false));
 
-    socket.on("online-count", (count: Record<string, number>) => {
+    s.on("online-count", (count: Record<string, number>) => {
       setOnlineCount(count);
     });
 
-    socket.on("queue-joined", () => {
+    s.on("queue-joined", () => {
       setSearching(true);
     });
 
-    socket.on("queue-error", () => {
+    s.on("queue-error", () => {
       setSearching(false);
     });
 
-    socket.on(
+    s.on(
       "match-found",
       (data: { roomId: string; battleState: BattleState; yourId: string }) => {
         setSearching(false);
@@ -78,12 +77,12 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       },
     );
 
-    socket.on("battle-update", (state: BattleState) => {
+    s.on("battle-update", (state: BattleState) => {
       setBattleState(state);
     });
 
     return () => {
-      socket.disconnect();
+      s.disconnect();
     };
   }, []);
 
@@ -94,7 +93,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       language: CardLanguage,
       deck: BattleCard[],
     ) => {
-      socketRef.current?.emit("join-queue", {
+      socket?.emit("join-queue", {
         trainerId,
         trainerName,
         language,
@@ -102,28 +101,28 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       });
       setSearching(true);
     },
-    [],
+    [socket],
   );
 
   const leaveQueue = useCallback(
     (trainerId: string, language: CardLanguage) => {
-      socketRef.current?.emit("leave-queue", { trainerId, language });
+      socket?.emit("leave-queue", { trainerId, language });
       setSearching(false);
     },
-    [],
+    [socket],
   );
 
   const sendBattleAction = useCallback(
     (action: "attack" | "end-turn", attackIndex?: number) => {
       if (!roomId || !yourPlayerId) return;
-      socketRef.current?.emit("battle-action", {
+      socket?.emit("battle-action", {
         roomId,
         playerId: yourPlayerId,
         action,
         attackIndex,
       });
     },
-    [roomId, yourPlayerId],
+    [socket, roomId, yourPlayerId],
   );
 
   const resetBattle = useCallback(() => {
@@ -135,7 +134,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(
     () => ({
-      socket: socketRef.current,
+      socket,
       connected,
       searching,
       battleState,
@@ -148,6 +147,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       resetBattle,
     }),
     [
+      socket,
       connected,
       searching,
       battleState,

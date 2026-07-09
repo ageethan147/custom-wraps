@@ -1,86 +1,74 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useApp } from "@/contexts/AppContext";
 import { useSocket } from "@/contexts/SocketContext";
-import type { BattleCard, BattleState } from "@/types";
+import { useLiveCamera } from "@/hooks/useLiveCamera";
+import { useWebRTC } from "@/hooks/useWebRTC";
+import { LiveCamera } from "@/components/LiveCamera";
+import type { BattleState } from "@/types";
 
 interface BattleViewProps {
   battleState: BattleState;
   onExit: () => void;
 }
 
-function PokemonCard({
-  card,
-  isActive,
-  small,
-}: {
-  card: BattleCard | null;
-  isActive?: boolean;
-  small?: boolean;
-}) {
-  if (!card) {
-    return (
-      <div
-        className={`flex items-center justify-center rounded-xl border border-dashed border-white/20 bg-white/5 ${
-          small ? "h-24 w-16" : "h-40 w-28"
-        }`}
-      >
-        <span className="text-slate-600">—</span>
-      </div>
-    );
-  }
+function RemoteVideo({ stream }: { stream: MediaStream | null }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
 
-  const hpPercent = (card.hp / card.maxHp) * 100;
+  useEffect(() => {
+    if (videoRef.current && stream) {
+      videoRef.current.srcObject = stream;
+      videoRef.current.play().catch(() => {});
+    }
+  }, [stream]);
 
   return (
-    <div
-      className={`overflow-hidden rounded-xl border bg-slate-800/80 ${
-        isActive ? "border-yellow-400 ring-2 ring-yellow-400/40" : "border-white/10"
-      } ${small ? "w-20" : "w-32"}`}
-    >
-      {card.imageData ? (
-        <img
-          src={card.imageData}
-          alt={card.name}
-          className={`w-full object-cover ${small ? "h-24" : "h-36"}`}
+    <div className="relative h-full w-full overflow-hidden rounded-2xl border border-red-500/30 bg-black">
+      {stream ? (
+        <video
+          ref={videoRef}
+          autoPlay
+          playsInline
+          className="h-full w-full object-cover"
         />
       ) : (
-        <div
-          className={`flex items-center justify-center bg-slate-700 ${
-            small ? "h-24 text-2xl" : "h-36 text-4xl"
-          }`}
-        >
-          🃏
+        <div className="flex h-full min-h-[180px] items-center justify-center bg-slate-900">
+          <div className="text-center">
+            <div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-4 border-red-400 border-t-transparent" />
+            <p className="text-xs text-slate-500">Connecting...</p>
+          </div>
         </div>
       )}
-      <div className="p-1.5">
-        <div className={`font-medium truncate ${small ? "text-xs" : "text-sm"}`}>
-          {card.name}
-        </div>
-        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-700">
-          <div
-            className={`h-full rounded-full transition-all ${
-              hpPercent > 50 ? "bg-green-400" : hpPercent > 25 ? "bg-yellow-400" : "bg-red-400"
-            }`}
-            style={{ width: `${hpPercent}%` }}
-          />
-        </div>
-        <div className={`text-slate-400 ${small ? "text-[10px]" : "text-xs"}`}>
-          {card.hp}/{card.maxHp} HP
-        </div>
-      </div>
     </div>
   );
 }
 
 export function BattleView({ battleState, onExit }: BattleViewProps) {
   const { translate } = useApp();
-  const { yourPlayerId, sendBattleAction } = useSocket();
+  const { socket, roomId, yourPlayerId, sendBattleAction } = useSocket();
+  const { videoRef, stream, active, start } = useLiveCamera({
+    facingMode: "environment",
+  });
+
+  const opponentId =
+    Object.keys(battleState.players).find((id) => id !== yourPlayerId) ??
+    null;
+
+  const { remoteStream, connected: videoConnected } = useWebRTC({
+    socket,
+    roomId,
+    playerId: yourPlayerId,
+    opponentId,
+    localStream: stream,
+    enabled: !!roomId && !!yourPlayerId && !!stream,
+  });
+
+  useEffect(() => {
+    start();
+  }, [start]);
 
   const you = yourPlayerId ? battleState.players[yourPlayerId] : null;
-  const opponentId = Object.keys(battleState.players).find(
-    (id) => id !== yourPlayerId,
-  );
   const opponent = opponentId ? battleState.players[opponentId] : null;
 
   const isYourTurn = battleState.currentTurn === yourPlayerId;
@@ -98,138 +86,102 @@ export function BattleView({ battleState, onExit }: BattleViewProps) {
   };
 
   return (
-    <div className="mx-auto max-w-5xl p-4">
-      {/* Turn indicator */}
-      <div className="mb-4 text-center">
+    <div className="flex min-h-[calc(100vh-64px)] flex-col bg-black">
+      {/* Turn banner */}
+      <div className="z-10 bg-slate-900/90 px-4 py-2 text-center backdrop-blur-sm">
         {isEnded ? (
-          <div className="text-2xl font-bold text-yellow-400">
+          <span className="text-lg font-bold text-yellow-400">
             {youWon ? translate("youWin") : translate("youLose")}
-          </div>
+          </span>
         ) : (
-          <div
-            className={`inline-block rounded-full px-6 py-2 text-sm font-semibold ${
-              isYourTurn
-                ? "bg-green-500/20 text-green-300"
-                : "bg-red-500/20 text-red-300"
+          <span
+            className={`text-sm font-semibold ${
+              isYourTurn ? "text-green-400" : "text-red-400"
             }`}
           >
             {isYourTurn ? translate("yourTurn") : translate("opponentTurn")}
-          </div>
+            {" · "}
+            {opponent?.name}
+            {" · "}
+            {translate("prizeCards")}: {you?.prizeCards ?? 0} vs{" "}
+            {opponent?.prizeCards ?? 0}
+          </span>
         )}
       </div>
 
-      {/* Opponent area */}
-      <div className="mb-6 rounded-2xl border border-red-500/20 bg-red-900/10 p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="font-semibold text-red-300">
-            {opponent?.name ?? "Opponent"}
-          </span>
-          <span className="text-sm text-slate-400">
-            {translate("prizeCards")}: {opponent?.prizeCards ?? 0}
-          </span>
+      {/* Opponent live feed */}
+      <div className="relative flex-1">
+        <div className="absolute left-3 top-3 z-10 rounded-lg bg-red-500/80 px-3 py-1 text-xs font-bold text-white">
+          {translate("opponentLive")} · {opponent?.name}
+          {videoConnected && " ✓"}
         </div>
-        <div className="flex items-end gap-4">
-          <div>
-            <div className="mb-1 text-xs text-slate-500">
-              {translate("bench")}
-            </div>
-            <div className="flex gap-2">
-              {opponent?.bench.map((card) => (
-                <PokemonCard key={card.instanceId} card={card} small />
-              ))}
-            </div>
-          </div>
-          <div className="ml-auto">
-            <div className="mb-1 text-xs text-slate-500">
-              {translate("activePokemon")}
-            </div>
-            <PokemonCard card={opponent?.activePokemon ?? null} isActive />
-          </div>
-        </div>
+        <RemoteVideo stream={remoteStream} />
       </div>
 
-      {/* Battle log */}
-      <div className="mb-6 max-h-32 overflow-y-auto rounded-xl border border-white/10 bg-slate-900/60 p-3 scrollbar-thin">
-        <div className="mb-1 text-xs font-medium text-slate-500">
-          {translate("battleLog")}
-        </div>
-        {battleState.log.slice(-8).map((entry) => (
-          <div
-            key={entry.id}
-            className={`text-sm ${
-              entry.type === "attack"
-                ? "text-yellow-300"
-                : entry.type === "system"
-                  ? "text-blue-300"
-                  : "text-slate-400"
-            }`}
-          >
+      {/* Battle log strip */}
+      <div className="max-h-16 overflow-y-auto bg-slate-900/95 px-4 py-2 scrollbar-thin">
+        {battleState.log.slice(-3).map((entry) => (
+          <div key={entry.id} className="text-xs text-slate-400">
             {entry.message}
           </div>
         ))}
       </div>
 
-      {/* Your area */}
-      <div className="mb-6 rounded-2xl border border-blue-500/20 bg-blue-900/10 p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <span className="font-semibold text-blue-300">
-            {you?.name ?? "You"}
-          </span>
-          <span className="text-sm text-slate-400">
-            {translate("prizeCards")}: {you?.prizeCards ?? 0}
-          </span>
-        </div>
-        <div className="flex items-end gap-4">
-          <div>
-            <div className="mb-1 text-xs text-slate-500">
-              {translate("activePokemon")}
+      {/* Your live camera — point at your card */}
+      <div className="relative h-[45vh] min-h-[220px]">
+        <LiveCamera
+          videoRef={videoRef}
+          active={active}
+          label={translate("yourLive")}
+          className="h-full rounded-none border-0"
+          overlay={
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+              <div className="aspect-[3/4] h-full max-h-full rounded-xl border-2 border-dashed border-blue-400/60" />
             </div>
-            <PokemonCard card={you?.activePokemon ?? null} isActive />
-          </div>
-          <div>
-            <div className="mb-1 text-xs text-slate-500">
-              {translate("bench")}
-            </div>
-            <div className="flex gap-2">
-              {you?.bench.map((card) => (
-                <PokemonCard key={card.instanceId} card={card} small />
-              ))}
-            </div>
-          </div>
-        </div>
+          }
+        />
+        <p className="absolute bottom-14 left-0 right-0 text-center text-xs text-white/80 drop-shadow">
+          {translate("showCardToOpponent")}
+        </p>
       </div>
 
-      {/* Actions */}
-      {!isEnded && isYourTurn && you?.activePokemon && (
-        <div className="flex flex-wrap gap-2 justify-center">
-          {you.activePokemon.attacks.map((atk, i) => (
+      {/* Action bar */}
+      <div className="bg-slate-900/95 p-4 backdrop-blur-sm">
+        {!isEnded && isYourTurn && you?.activePokemon && (
+          <div className="flex flex-wrap justify-center gap-2">
+            {you.activePokemon.attacks.map((atk, i) => (
+              <button
+                key={i}
+                onClick={() => handleAttack(i)}
+                className="rounded-xl bg-gradient-to-r from-red-500 to-orange-500 px-5 py-2.5 text-sm font-semibold text-white"
+              >
+                {atk.name} ({atk.damage})
+              </button>
+            ))}
             <button
-              key={i}
-              onClick={() => handleAttack(i)}
-              className="rounded-xl bg-gradient-to-r from-red-500 to-orange-500 px-5 py-2.5 font-semibold text-white transition-all hover:from-red-400"
+              onClick={handleEndTurn}
+              className="rounded-xl border border-white/20 px-5 py-2.5 text-sm text-slate-300"
             >
-              {atk.name} ({atk.damage})
+              {translate("pass")}
             </button>
-          ))}
-          <button
-            onClick={handleEndTurn}
-            className="rounded-xl border border-white/20 px-5 py-2.5 text-slate-300 hover:bg-white/5"
-          >
-            {translate("pass")}
-          </button>
-        </div>
-      )}
+          </div>
+        )}
 
-      {isEnded && (
-        <div className="text-center">
+        {isEnded && (
           <button
             onClick={onExit}
-            className="rounded-xl bg-gradient-to-r from-yellow-400 to-yellow-500 px-8 py-3 font-semibold text-slate-900"
+            className="w-full rounded-xl bg-gradient-to-r from-yellow-400 to-yellow-500 py-3 font-semibold text-slate-900"
           >
             {translate("backToLobby")}
           </button>
-        </div>
-      )}
+        )}
+
+        {!isEnded && !isYourTurn && (
+          <p className="text-center text-sm text-slate-500">
+            {translate("waitingOpponentMove")}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
