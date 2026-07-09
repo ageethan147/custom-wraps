@@ -9,9 +9,10 @@ import FurniturePanel from "@/components/FurniturePanel";
 import DesignGuide from "@/components/DesignGuide";
 import StyleSelector from "@/components/StyleSelector";
 import ExportPanel from "@/components/ExportPanel";
-import { getEstateById, getUnitType, getEstateStats } from "@/data/estates";
+import { estates as initialEstates, getEstateStats } from "@/data/estates";
 import { furnitureCatalog, getFurnitureById } from "@/data/furniture";
 import { getStyleById } from "@/data/styles";
+import { useEstates } from "@/hooks/useEstates";
 import { PlacedFurniture, StyleId } from "@/types";
 import { generateId } from "@/lib/utils";
 
@@ -48,6 +49,18 @@ export default function PlannerApp() {
   const [guideStep, setGuideStep] = useState(1);
   const svgRef = useRef<SVGSVGElement>(null);
   const estateStats = getEstateStats();
+  const {
+    estates,
+    marketCount,
+    isSyncing,
+    lastSync,
+    syncError,
+    lastSyncResult,
+    syncMarket,
+    filterEstates,
+    getEstateById,
+    getUnitType,
+  } = useEstates(initialEstates);
 
   const estate = estateId ? getEstateById(estateId) : null;
   const unitType =
@@ -189,6 +202,14 @@ export default function PlannerApp() {
             <div className="rounded-xl bg-white p-4 shadow-sm border border-stone-200">
               {activeTab === "estate" && (
                 <EstateSelector
+                  estates={estates}
+                  marketCount={marketCount}
+                  isSyncing={isSyncing}
+                  lastSync={lastSync}
+                  syncError={syncError}
+                  lastSyncResult={lastSyncResult}
+                  onSyncMarket={syncMarket}
+                  filterEstates={filterEstates}
                   selectedEstateId={estateId}
                   selectedUnitTypeId={unitTypeId}
                   onSelectEstate={handleSelectEstate}
@@ -310,8 +331,8 @@ export default function PlannerApp() {
                     開始規劃你嘅理想家居
                   </h3>
                   <p className="mt-2 text-sm text-center max-w-md">
-                    全港 {estateStats.total}+ 屋苑 · 私人/公屋/居屋/村屋 ·
-                    開放式至4房 · 180呎至2200呎 · 10 種設計風格
+                    全港 {estateStats.total}+ 屋苑 · 新樓盤 {estateStats.marketLaunches} ·
+                    自動同步市場消息
                   </p>
                   <button
                     onClick={() => setActiveTab("estate")}

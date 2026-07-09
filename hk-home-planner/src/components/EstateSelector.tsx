@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { filterEstates, getEstateStats } from "@/data/estates";
 import {
   Estate,
   UnitType,
@@ -9,39 +8,57 @@ import {
   HousingType,
   REGION_LABELS,
   HOUSING_TYPE_LABELS,
+  SyncResult,
 } from "@/types";
 
 interface EstateSelectorProps {
+  estates: Estate[];
+  marketCount: number;
+  isSyncing: boolean;
+  lastSync: string | null;
+  syncError: string | null;
+  lastSyncResult: SyncResult | null;
+  onSyncMarket: () => void;
   selectedEstateId: string | null;
   selectedUnitTypeId: string | null;
   onSelectEstate: (estateId: string) => void;
   onSelectUnitType: (unitTypeId: string) => void;
+  filterEstates: (
+    region?: Region,
+    housingType?: HousingType,
+    searchQuery?: string,
+    marketOnly?: boolean
+  ) => Estate[];
 }
 
 export default function EstateSelector({
+  estates,
+  marketCount,
+  isSyncing,
+  lastSync,
+  syncError,
+  lastSyncResult,
+  onSyncMarket,
   selectedEstateId,
   selectedUnitTypeId,
   onSelectEstate,
   onSelectUnitType,
+  filterEstates,
 }: EstateSelectorProps) {
   const [region, setRegion] = useState<Region | "all">("all");
   const [housingType, setHousingType] = useState<HousingType | "all">("all");
   const [search, setSearch] = useState("");
-  const stats = getEstateStats();
+  const [marketOnly, setMarketOnly] = useState(false);
 
   const filteredEstates = filterEstates(
     region === "all" ? undefined : region,
     housingType === "all" ? undefined : housingType,
-    search || undefined
+    search || undefined,
+    marketOnly
   );
 
   const selectedEstate =
-    filteredEstates.find((e) => e.id === selectedEstateId) ||
-    (selectedEstateId
-      ? filterEstates(undefined, undefined, undefined).find(
-          (e) => e.id === selectedEstateId
-        )
-      : null);
+    estates.find((e) => e.id === selectedEstateId) || null;
 
   const regions: (Region | "all")[] = [
     "all",
@@ -57,13 +74,61 @@ export default function EstateSelector({
     "village-house",
   ];
 
+  const hkCount = estates.filter((e) => e.region === "hk-island").length;
+  const klCount = estates.filter((e) => e.region === "kowloon").length;
+  const ntCount = estates.filter((e) => e.region === "new-territories").length;
+
   return (
     <div className="space-y-4">
-      <div className="rounded-lg bg-blue-50 border border-blue-100 p-3 text-xs text-blue-700 leading-relaxed">
-        全港 <strong>{stats.total}</strong> 個屋苑 ·{" "}
-        <strong>{stats.unitTypes}</strong> 種單位 · 香港島{" "}
-        {stats.byRegion["hk-island"]} · 九龍 {stats.byRegion.kowloon} · 新界{" "}
-        {stats.byRegion["new-territories"]}
+      <div className="rounded-xl border border-violet-200 bg-gradient-to-r from-violet-50 to-purple-50 p-3 space-y-2">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-1.5 text-sm font-semibold text-violet-800">
+              <span>📡</span> 市場新樓盤自動同步
+            </div>
+            <p className="mt-0.5 text-xs text-violet-600">
+              全港 <strong>{estates.length}</strong> 個屋苑 · 新樓盤{" "}
+              <strong>{marketCount}</strong> · 港島 {hkCount} · 九龍 {klCount}{" "}
+              · 新界 {ntCount}
+            </p>
+          </div>
+          <button
+            onClick={onSyncMarket}
+            disabled={isSyncing}
+            className="shrink-0 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-50"
+          >
+            {isSyncing ? "同步中..." : "同步新盤"}
+          </button>
+        </div>
+        {lastSync && (
+          <p className="text-[11px] text-violet-500">
+            上次同步：
+            {new Date(lastSync).toLocaleString("zh-HK", {
+              month: "short",
+              day: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+            {lastSyncResult && lastSyncResult.added > 0 && (
+              <span className="ml-1 text-emerald-600 font-medium">
+                · 新增 {lastSyncResult.added} 個
+              </span>
+            )}
+          </p>
+        )}
+        {syncError && <p className="text-[11px] text-red-500">⚠ {syncError}</p>}
+        {lastSyncResult && lastSyncResult.newEstates.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            {lastSyncResult.newEstates.map((e) => (
+              <span
+                key={e.id}
+                className="rounded-full bg-violet-100 px-2 py-0.5 text-[10px] text-violet-700"
+              >
+                🆕 {e.name}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
       <div>
@@ -76,25 +141,30 @@ export default function EstateSelector({
         />
       </div>
 
-      <div>
-        <label className="mb-2 block text-sm font-medium text-stone-700">
-          選擇區域
-        </label>
-        <div className="flex flex-wrap gap-1.5">
-          {regions.map((r) => (
-            <button
-              key={r}
-              onClick={() => setRegion(r)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${
-                region === r
-                  ? "bg-blue-600 text-white"
-                  : "bg-stone-100 text-stone-600 hover:bg-stone-200"
-              }`}
-            >
-              {r === "all" ? "全部" : REGION_LABELS[r]}
-            </button>
-          ))}
-        </div>
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          onClick={() => setMarketOnly(!marketOnly)}
+          className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${
+            marketOnly
+              ? "bg-violet-600 text-white"
+              : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+          }`}
+        >
+          🆕 新樓盤 ({marketCount})
+        </button>
+        {regions.map((r) => (
+          <button
+            key={r}
+            onClick={() => setRegion(r)}
+            className={`rounded-full px-3 py-1 text-xs font-medium transition-all ${
+              region === r
+                ? "bg-blue-600 text-white"
+                : "bg-stone-100 text-stone-600 hover:bg-stone-200"
+            }`}
+          >
+            {r === "all" ? "全部" : REGION_LABELS[r]}
+          </button>
+        ))}
       </div>
 
       <div>
@@ -122,7 +192,7 @@ export default function EstateSelector({
         <label className="mb-2 block text-sm font-medium text-stone-700">
           選擇屋苑 ({filteredEstates.length})
         </label>
-        <div className="grid gap-2 max-h-[300px] overflow-y-auto pr-1">
+        <div className="grid gap-2 max-h-[280px] overflow-y-auto pr-1">
           {filteredEstates.map((estate: Estate) => (
             <button
               key={estate.id}
@@ -134,7 +204,12 @@ export default function EstateSelector({
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-stone-800 truncate">
+                <span className="font-medium text-stone-800 truncate flex items-center gap-1">
+                  {estate.source === "market" && (
+                    <span className="text-[10px] bg-violet-100 text-violet-600 px-1.5 py-0.5 rounded-full shrink-0">
+                      新盤
+                    </span>
+                  )}
                   {estate.name}
                 </span>
                 <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-[10px] text-stone-500">
@@ -154,7 +229,7 @@ export default function EstateSelector({
           ))}
           {filteredEstates.length === 0 && (
             <p className="py-4 text-center text-sm text-stone-400">
-              搵唔到符合條件嘅屋苑，請調整搜尋或篩選
+              搵唔到符合條件嘅屋苑
             </p>
           )}
         </div>
@@ -191,6 +266,11 @@ export default function EstateSelector({
               </button>
             ))}
           </div>
+          {selectedEstate.source === "market" && selectedEstate.sourceTitle && (
+            <p className="mt-2 text-[11px] text-violet-500 leading-relaxed">
+              📰 來源：{selectedEstate.sourceTitle}
+            </p>
+          )}
         </div>
       )}
     </div>

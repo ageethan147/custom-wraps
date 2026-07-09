@@ -72,6 +72,10 @@ export function buildEstateFromCatalog(entry: EstateCatalogEntry): Estate {
     unitTypes: entry.units.map(([bedrooms, area, compact]) =>
       buildUnit(entry.id, bedrooms, area, entry.housingType, compact)
     ),
+    source: entry.source || "catalog",
+    announcedAt: entry.announcedAt,
+    sourceUrl: entry.sourceUrl,
+    sourceTitle: entry.sourceTitle,
   };
 }
 

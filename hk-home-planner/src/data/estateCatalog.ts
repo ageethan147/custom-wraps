@@ -12,6 +12,10 @@ export interface EstateCatalogEntry {
   yearBuilt: number;
   /** [bedrooms, saleableAreaSqFt, compact?] */
   units: [number, number, boolean?][];
+  source?: "catalog" | "market";
+  announcedAt?: string;
+  sourceUrl?: string;
+  sourceTitle?: string;
 }
 
 export const estateCatalog: EstateCatalogEntry[] = [

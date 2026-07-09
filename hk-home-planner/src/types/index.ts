@@ -52,6 +52,43 @@ export interface Estate {
   developer: string;
   yearBuilt: number;
   unitTypes: UnitType[];
+  /** 資料來源：catalog=手動收錄，market=市場消息自動加入 */
+  source?: "catalog" | "market";
+  announcedAt?: string;
+  sourceUrl?: string;
+  sourceTitle?: string;
+}
+
+export interface MarketNewsItem {
+  title: string;
+  link: string;
+  pubDate: string;
+  description?: string;
+}
+
+export interface ParsedLaunch {
+  name: string;
+  nameEn?: string;
+  district: string;
+  districtEn?: string;
+  region: Region;
+  developer: string;
+  housingType: HousingType;
+  units: [number, number, boolean?][];
+  yearBuilt: number;
+  announcedAt: string;
+  sourceUrl: string;
+  sourceTitle: string;
+}
+
+export interface SyncResult {
+  syncedAt: string;
+  fetchedArticles: number;
+  parsedLaunches: number;
+  added: number;
+  skipped: number;
+  newEstates: Estate[];
+  errors: string[];
 }
 
 export interface FurnitureItem {
