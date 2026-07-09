@@ -3,36 +3,36 @@ import Link from "next/link";
 export default function HomePage() {
   const features = [
     {
-      icon: "📐",
-      title: "實際尺寸規劃",
+      icon: "🎲",
+      title: "3D 效果預覽",
       description:
-        "收錄香港各大屋苑唔同單位嘅實際尺寸，按真實大小幫你規劃空間。",
+        "即時 3D 預覽你嘅設計方案，拖動旋轉睇清楚每個角度。",
     },
     {
-      icon: "🪑",
-      title: "家具自由搭配",
+      icon: "🎨",
+      title: "10 種設計風格",
       description:
-        "提供常見家具嘅標準尺寸，拖放式操作，零設計經驗都搞得掂。",
+        "日式、北歐、工業、輕奢、侘寂等風格，一鍵套用全屋配色。",
+    },
+    {
+      icon: "📤",
+      title: "匯出分享方案",
+      description:
+        "下載平面圖同設計文件，直接 Email 或 WhatsApp 俾裝修公司。",
     },
     {
       icon: "🏢",
-      title: "香港屋苑資料庫",
+      title: "全港屋苑資料庫",
       description:
-        "涵蓋太古城、海怡半島、日出康城、啟德等熱門屋苑，持續更新中。",
-    },
-    {
-      icon: "📖",
-      title: "新手設計指南",
-      description:
-        "逐步引導你完成家居設計，提供實用貼士，避免常見裝修陷阱。",
+        "涵蓋香港島、九龍、新界，私人屋苑、公屋、居屋、村屋。",
     },
   ];
 
   const stats = [
-    { value: "5+", label: "屋苑" },
-    { value: "10+", label: "單位類型" },
-    { value: "18", label: "家具款式" },
-    { value: "100%", label: "免費使用" },
+    { value: "28+", label: "屋苑" },
+    { value: "10", label: "設計風格" },
+    { value: "4", label: "房屋類型" },
+    { value: "3", label: "全港區域" },
   ];
 
   return (

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
-import { Room, PlacedFurniture, WallOpening, FurnitureItem } from "@/types";
+import { useState, useRef, useCallback, useMemo } from "react";
+import { Room, PlacedFurniture, WallOpening, FurnitureItem, DesignStyle } from "@/types";
 import {
   mmToPx,
   SCALE,
@@ -11,6 +11,7 @@ import {
   formatDimension,
   sqFtFromMm,
 } from "@/lib/utils";
+import { applyStyleToRooms } from "@/data/styles";
 
 interface FloorPlanCanvasProps {
   rooms: Room[];
@@ -19,6 +20,8 @@ interface FloorPlanCanvasProps {
   furnitureCatalog: FurnitureItem[];
   selectedRoomId: string | null;
   selectedFurnitureId: string | null;
+  style?: DesignStyle;
+  svgRef?: React.RefObject<SVGSVGElement | null>;
   onSelectRoom: (roomId: string) => void;
   onSelectFurniture: (id: string | null) => void;
   onMoveFurniture: (id: string, x: number, y: number) => void;
@@ -33,17 +36,25 @@ export default function FloorPlanCanvas({
   furnitureCatalog,
   selectedRoomId,
   selectedFurnitureId,
+  style,
+  svgRef: externalSvgRef,
   onSelectRoom,
   onSelectFurniture,
   onMoveFurniture,
   onRotateFurniture,
   onDeleteFurniture,
 }: FloorPlanCanvasProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const internalSvgRef = useRef<SVGSVGElement>(null);
+  const svgRef = externalSvgRef || internalSvgRef;
   const [dragging, setDragging] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
 
-  const bounds = getFloorPlanBounds(rooms);
+  const styledRooms = useMemo(
+    () => (style ? applyStyleToRooms(rooms, style) : rooms),
+    [rooms, style]
+  );
+
+  const bounds = getFloorPlanBounds(styledRooms);
   const svgWidth = mmToPx(bounds.width) + 40;
   const svgHeight = mmToPx(bounds.height) + 40;
   const offset = 20;
@@ -52,7 +63,7 @@ export default function FloorPlanCanvas({
     furnitureCatalog.find((f) => f.id === id);
 
   const getRoomForFurniture = (roomId: string) =>
-    rooms.find((r) => r.id === roomId);
+    styledRooms.find((r) => r.id === roomId);
 
   const handleMouseDown = (
     e: React.MouseEvent,
@@ -94,7 +105,7 @@ export default function FloorPlanCanvas({
 
       onMoveFurniture(dragging, newX, newY);
     },
-    [dragging, dragOffset, onMoveFurniture]
+    [dragging, dragOffset, onMoveFurniture, svgRef]
   );
 
   const handleMouseUp = () => {
@@ -113,7 +124,7 @@ export default function FloorPlanCanvas({
         onMouseLeave={handleMouseUp}
         onClick={() => onSelectFurniture(null)}
       >
-        {rooms.map((room) => (
+        {styledRooms.map((room) => (
           <g key={room.id}>
             <rect
               x={mmToPx(room.x) + offset}
@@ -154,7 +165,7 @@ export default function FloorPlanCanvas({
         ))}
 
         {openings.map((opening) => {
-          const room = rooms.find((r) => r.id === opening.roomId);
+          const room = styledRooms.find((r) => r.id === opening.roomId);
           if (!room) return null;
 
           const isWindow = opening.type === "window";
@@ -185,6 +196,7 @@ export default function FloorPlanCanvas({
           );
           const validation = checkFurniturePlacement(placed, furniture, room);
           const isSelected = selectedFurnitureId === placed.id;
+          const fillColor = style?.furnitureTint || furniture.color;
 
           return (
             <g
@@ -196,7 +208,7 @@ export default function FloorPlanCanvas({
               <rect
                 width={mmToPx(dims.width)}
                 height={mmToPx(dims.height)}
-                fill={furniture.color}
+                fill={fillColor}
                 fillOpacity={0.85}
                 stroke={
                   !validation.valid

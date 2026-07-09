@@ -33,12 +33,22 @@ export interface UnitType {
   openings: WallOpening[];
 }
 
+export type Region = "hk-island" | "kowloon" | "new-territories";
+
+export type HousingType =
+  | "private"
+  | "public-housing"
+  | "hos"
+  | "village-house";
+
 export interface Estate {
   id: string;
   name: string;
   nameEn: string;
+  region: Region;
   district: string;
   districtEn: string;
+  housingType: HousingType;
   developer: string;
   yearBuilt: number;
   unitTypes: UnitType[];
@@ -51,6 +61,7 @@ export interface FurnitureItem {
   category: FurnitureCategory;
   width: number;
   height: number;
+  depth?: number;
   color: string;
   icon: string;
   description: string;
@@ -77,15 +88,35 @@ export interface DesignProject {
   estateId: string;
   unitTypeId: string;
   placedFurniture: PlacedFurniture[];
-  stylePreference?: StylePreference;
+  styleId: StyleId;
+  createdAt: string;
+  notes?: string;
 }
 
-export type StylePreference =
+export type StyleId =
   | "modern"
   | "japanese"
   | "nordic"
   | "industrial"
-  | "minimal";
+  | "minimal"
+  | "chinese"
+  | "luxury"
+  | "coastal"
+  | "retro"
+  | "wabi-sabi";
+
+export interface DesignStyle {
+  id: StyleId;
+  name: string;
+  nameEn: string;
+  description: string;
+  icon: string;
+  wallColor: string;
+  floorColor: string;
+  accentColor: string;
+  roomColors: Record<string, string>;
+  furnitureTint: string;
+}
 
 export interface GuideStep {
   id: number;
@@ -93,3 +124,16 @@ export interface GuideStep {
   description: string;
   tips: string[];
 }
+
+export const REGION_LABELS: Record<Region, string> = {
+  "hk-island": "香港島",
+  kowloon: "九龍",
+  "new-territories": "新界",
+};
+
+export const HOUSING_TYPE_LABELS: Record<HousingType, string> = {
+  private: "私人屋苑",
+  "public-housing": "公屋",
+  hos: "居屋",
+  "village-house": "村屋",
+};

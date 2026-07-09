@@ -1,17 +1,37 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import dynamic from "next/dynamic";
+import { useState, useRef, useMemo } from "react";
 import EstateSelector from "@/components/EstateSelector";
 import FloorPlanCanvas from "@/components/FloorPlanCanvas";
 import FurniturePanel from "@/components/FurniturePanel";
 import DesignGuide from "@/components/DesignGuide";
-import { getUnitType } from "@/data/estates";
+import StyleSelector from "@/components/StyleSelector";
+import ExportPanel from "@/components/ExportPanel";
+import { getEstateById, getUnitType } from "@/data/estates";
 import { furnitureCatalog, getFurnitureById } from "@/data/furniture";
-import { PlacedFurniture } from "@/types";
+import { getStyleById } from "@/data/styles";
+import { PlacedFurniture, StyleId } from "@/types";
 import { generateId } from "@/lib/utils";
 
-type Tab = "estate" | "plan" | "furniture" | "guide";
+const Scene3D = dynamic(() => import("@/components/Scene3D"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[500px] items-center justify-center rounded-xl bg-stone-100">
+      <p className="text-sm text-stone-500">載入 3D 場景中...</p>
+    </div>
+  ),
+});
+
+type Tab =
+  | "estate"
+  | "plan"
+  | "3d"
+  | "furniture"
+  | "style"
+  | "export"
+  | "guide";
 
 export default function PlannerApp() {
   const [activeTab, setActiveTab] = useState<Tab>("estate");
@@ -24,10 +44,30 @@ export default function PlannerApp() {
   const [placedFurniture, setPlacedFurniture] = useState<PlacedFurniture[]>(
     []
   );
+  const [styleId, setStyleId] = useState<StyleId>("modern");
   const [guideStep, setGuideStep] = useState(1);
+  const svgRef = useRef<SVGSVGElement>(null);
 
+  const estate = estateId ? getEstateById(estateId) : null;
   const unitType =
     estateId && unitTypeId ? getUnitType(estateId, unitTypeId) : null;
+  const style = getStyleById(styleId);
+
+  const exportData = useMemo(() => {
+    if (!estate || !unitType || !estateId || !unitTypeId) return null;
+    return {
+      project: {
+        estateId,
+        unitTypeId,
+        placedFurniture,
+        styleId,
+        createdAt: new Date().toISOString(),
+      },
+      estate,
+      unitType,
+      style,
+    };
+  }, [estate, unitType, estateId, unitTypeId, placedFurniture, styleId, style]);
 
   const handleSelectEstate = (id: string) => {
     setEstateId(id);
@@ -92,8 +132,11 @@ export default function PlannerApp() {
   const tabs: { id: Tab; label: string; icon: string }[] = [
     { id: "estate", label: "揀屋苑", icon: "🏢" },
     { id: "plan", label: "平面圖", icon: "📐" },
+    { id: "3d", label: "3D", icon: "🎲" },
     { id: "furniture", label: "家具", icon: "🪑" },
-    { id: "guide", label: "設計指南", icon: "📖" },
+    { id: "style", label: "風格", icon: "🎨" },
+    { id: "export", label: "匯出", icon: "📤" },
+    { id: "guide", label: "指南", icon: "📖" },
   ];
 
   return (
@@ -112,11 +155,10 @@ export default function PlannerApp() {
           {unitType && (
             <div className="hidden sm:block text-right">
               <div className="text-sm font-medium text-stone-700">
-                {unitType.name}
+                {estate?.name} · {unitType.name}
               </div>
               <div className="text-xs text-stone-400">
-                實用 {unitType.saleableArea} 呎 · {placedFurniture.length}{" "}
-                件家具
+                {style.name} · {placedFurniture.length} 件家具
               </div>
             </div>
           )}
@@ -129,7 +171,7 @@ export default function PlannerApp() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium transition-all whitespace-nowrap ${
+              className={`flex flex-1 items-center justify-center gap-1 rounded-lg px-2 py-2.5 text-xs sm:text-sm font-medium transition-all whitespace-nowrap min-w-[60px] ${
                 activeTab === tab.id
                   ? "bg-blue-600 text-white shadow-sm"
                   : "text-stone-600 hover:bg-stone-50"
@@ -158,13 +200,22 @@ export default function PlannerApp() {
                   onAddFurniture={handleAddFurniture}
                 />
               )}
+              {activeTab === "style" && (
+                <StyleSelector
+                  selectedStyleId={styleId}
+                  onSelectStyle={setStyleId}
+                />
+              )}
+              {activeTab === "export" && (
+                <ExportPanel exportData={exportData} svgRef={svgRef} />
+              )}
               {activeTab === "guide" && (
                 <DesignGuide
                   currentStep={guideStep}
                   onStepChange={setGuideStep}
                 />
               )}
-              {activeTab === "plan" && unitType && (
+              {(activeTab === "plan" || activeTab === "3d") && unitType && (
                 <div className="space-y-3">
                   <h3 className="font-semibold text-stone-800">房間列表</h3>
                   {unitType.rooms.map((room) => (
@@ -188,7 +239,7 @@ export default function PlannerApp() {
                   ))}
                 </div>
               )}
-              {activeTab === "plan" && !unitType && (
+              {(activeTab === "plan" || activeTab === "3d") && !unitType && (
                 <div className="py-8 text-center text-stone-400">
                   <div className="text-4xl mb-2">🏢</div>
                   <p className="text-sm">請先選擇屋苑同單位類型</p>
@@ -206,28 +257,60 @@ export default function PlannerApp() {
           <div className="lg:col-span-8">
             <div className="rounded-xl bg-white p-4 shadow-sm border border-stone-200 min-h-[500px]">
               {unitType ? (
-                <FloorPlanCanvas
-                  rooms={unitType.rooms}
-                  openings={unitType.openings}
-                  placedFurniture={placedFurniture}
-                  furnitureCatalog={furnitureCatalog}
-                  selectedRoomId={selectedRoomId}
-                  selectedFurnitureId={selectedFurnitureId}
-                  onSelectRoom={setSelectedRoomId}
-                  onSelectFurniture={setSelectedFurnitureId}
-                  onMoveFurniture={handleMoveFurniture}
-                  onRotateFurniture={handleRotateFurniture}
-                  onDeleteFurniture={handleDeleteFurniture}
-                />
+                <>
+                  <div className={activeTab === "3d" ? "hidden" : ""}>
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="font-semibold text-stone-800">
+                        2D 平面圖
+                      </h3>
+                      <span className="text-xs text-stone-400">
+                        風格：{style.name}
+                      </span>
+                    </div>
+                    <FloorPlanCanvas
+                      rooms={unitType.rooms}
+                      openings={unitType.openings}
+                      placedFurniture={placedFurniture}
+                      furnitureCatalog={furnitureCatalog}
+                      selectedRoomId={selectedRoomId}
+                      selectedFurnitureId={selectedFurnitureId}
+                      style={style}
+                      svgRef={svgRef}
+                      onSelectRoom={setSelectedRoomId}
+                      onSelectFurniture={setSelectedFurnitureId}
+                      onMoveFurniture={handleMoveFurniture}
+                      onRotateFurniture={handleRotateFurniture}
+                      onDeleteFurniture={handleDeleteFurniture}
+                    />
+                  </div>
+                  {activeTab === "3d" && (
+                    <div>
+                      <div className="mb-3 flex items-center justify-between">
+                        <h3 className="font-semibold text-stone-800">
+                          3D 效果預覽
+                        </h3>
+                        <span className="text-xs text-stone-400">
+                          風格：{style.name}
+                        </span>
+                      </div>
+                      <Scene3D
+                        rooms={unitType.rooms}
+                        placedFurniture={placedFurniture}
+                        furnitureCatalog={furnitureCatalog}
+                        style={style}
+                      />
+                    </div>
+                  )}
+                </>
               ) : (
                 <div className="flex h-full min-h-[400px] flex-col items-center justify-center text-stone-400">
                   <div className="text-6xl mb-4">📐</div>
                   <h3 className="text-lg font-medium text-stone-600">
-                    平面規劃圖
+                    開始規劃你嘅理想家居
                   </h3>
                   <p className="mt-2 text-sm text-center max-w-md">
-                    選擇你嘅屋苑同單位後，就會顯示按實際尺寸繪製嘅平面圖。
-                    你可以喺上面擺放家具，規劃你理想嘅家居設計。
+                    全港 28+ 屋苑 · 私人屋苑、公屋、居屋、村屋 ·
+                    10 種設計風格 · 3D 預覽 · 一鍵匯出分享
                   </p>
                   <button
                     onClick={() => setActiveTab("estate")}
